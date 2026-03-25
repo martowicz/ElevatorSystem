@@ -103,7 +103,7 @@ public class Elevator {
 
     @Override
     public String toString() {
-        return String.format("Winda [%d] | Piętro: %2d | Status: %-14s | Zatrzymania: %s", 
+        return String.format("Elevator [%d] | Floor: %2d | Status: %-14s | Next Stops: %s", 
                              id, currentFloor, status, destinations);
     }
 }
