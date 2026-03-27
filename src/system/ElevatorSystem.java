@@ -40,55 +40,60 @@ public class ElevatorSystem {
         }
     }
 
-    public void assignElevator(Request request) {
-        Elevator bestElevator = null;
-        int minDistance = Integer.MAX_VALUE;
-
+    private void validateRequest(Request request) {
         int pickup = request.pickupFloor();
         int destination = request.destinationFloor();
 
         if (pickup < 0 || pickup > maxFloor || destination < 0 || destination > maxFloor) {
-            throw new InvalidFloorException(
-                "Invalid floor number"
-            );
+            throw new InvalidFloorException("Invalid floor number. Must be between 0 and " + maxFloor);
         }
+    }
 
-        if (pickup == destination){
-            System.out.println(">>> DISPATCHER: No need to assign this request: PichUp is the same as destination");
+    public void assignElevator(Request request) {
+
+        validateRequest(request);
+
+        if (request.pickupFloor() == request.destinationFloor()) {
+            System.out.println(">>> DISPATCHER: No need to assign this request: PickUp is the same as destination");
             return;
         }
 
-        for (Elevator elevator : elevators) {
-            int currentFloor = elevator.getCurrentFloor();
-            ElevatorStatus status = elevator.getStatus();
-            
-            // Obliczamy fizyczną odległość windy od pasażera
-            int distance = Math.abs(currentFloor - pickup);
+        Elevator bestElevator = findOptimalElevator(request);
 
-            boolean isIdle = (status == ElevatorStatus.STANDING_STILL);
-            boolean isMovingUpTowardsUs = (status == ElevatorStatus.GOING_UP && currentFloor < pickup);
-            boolean isMovingDownTowardsUs = (status == ElevatorStatus.GOING_DOWN && currentFloor > pickup);
-
-
-            if (isIdle || isMovingUpTowardsUs || isMovingDownTowardsUs) {
-                if (distance < minDistance) {
-                    minDistance = distance;
-                    bestElevator = elevator;
-                }
-            }
+        if (bestElevator==null){
+            bestElevator = findLeastBusyElevator();
         }
 
-        if (bestElevator == null) {
-            bestElevator = elevators.get(0);
-            for (Elevator elevator : elevators) {
-                if (elevator.getDestinations().size() < bestElevator.getDestinations().size()) {
-                    bestElevator = elevator;
-                }
-            }
-        }
-
-        System.out.println(">>> DISPATCHER: Assigned Elevator [" + bestElevator.getId() + "] to request (from " + pickup + " to " + destination + ")");     
-
+        System.out.println(">>> DISPATCHER: Assigned Elevator [" + bestElevator.getId() + 
+                           "] to request (from " + request.pickupFloor() + " to " + request.destinationFloor() + ")");     
+        
         bestElevator.addRequest(request);
+        
+    }
+
+    private Elevator findOptimalElevator(Request request){
+        Elevator best = null;
+        int minDist = Integer.MAX_VALUE;
+
+        for (Elevator elevator : elevators) {
+            if (elevator.isSuitableFor(request)) {
+                int distance = Math.abs(elevator.getCurrentFloor() - request.pickupFloor());
+                if (distance < minDist) {
+                    minDist = distance;
+                    best = elevator;
+                }
+            }
+        }
+        return best;
+    }
+    
+    private Elevator findLeastBusyElevator() {
+        Elevator leastBusy = elevators.get(0);
+        for (Elevator elevator : elevators) {
+            if (elevator.getDestinations().size() < leastBusy.getDestinations().size()) {
+                leastBusy = elevator;
+            }
+        }
+        return leastBusy;
     }
 }

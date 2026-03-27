@@ -12,7 +12,6 @@ public class Elevator {
     private ElevatorStatus status;
     private TreeSet<Integer> destinations;
     
-    // NOWOŚĆ: Lista pasażerów, którzy jeszcze nie wsiedli do windy
     private List<Request> waitingRequests;
 
     public Elevator(int id) {
@@ -20,7 +19,7 @@ public class Elevator {
         this.currentFloor = 0;
         this.status = ElevatorStatus.STANDING_STILL;
         this.destinations = new TreeSet<>();
-        this.waitingRequests = new ArrayList<>(); // Inicjalizacja listy
+        this.waitingRequests = new ArrayList<>();
     }
 
     public int getId() { return id; }
@@ -53,8 +52,7 @@ public class Elevator {
         }
 
         if (destinations.contains(currentFloor)) {
-            //Currently on floor where door is supposed to be opened. Decision about next direction
-            System.out.println("--> Winda [" + id + "] otwiera drzwi na piętrze: " + currentFloor);
+            System.out.println("--> Elevator [" + id + "] opens door on floor: " + currentFloor);
             destinations.remove(currentFloor); 
 
             List<Request> boarded = new ArrayList<>();
@@ -99,6 +97,26 @@ public class Elevator {
         else if (status == ElevatorStatus.GOING_DOWN) {
             currentFloor--;
         }
+    }
+
+    public boolean isSuitableFor(Request request) {
+        if (status == ElevatorStatus.STANDING_STILL) {
+            return true;
+        }
+
+        int pickup = request.pickupFloor();
+        int destination = request.destinationFloor();
+        boolean passengerGoingUp = destination > pickup;
+
+        boolean isMovingUpTowardsUs = (status == ElevatorStatus.GOING_UP) && 
+                                      (currentFloor < pickup) && 
+                                      (passengerGoingUp);
+
+        boolean isMovingDownTowardsUs = (status == ElevatorStatus.GOING_DOWN) && 
+                                        (currentFloor > pickup) && 
+                                        (!passengerGoingUp);
+
+        return isMovingUpTowardsUs || isMovingDownTowardsUs;
     }
 
     @Override

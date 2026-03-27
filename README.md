@@ -6,22 +6,23 @@ This project implements an elevator control system simulation. Below is an overv
 
 The assignment suggested FCFS (First-Come, First-Serve) as a baseline. However, FCFS can lead to inefficient travel patterns (e.g., an elevator serving floors in the order `[10, 2, 9, 3]` travels up and down repeatedly). 
 
+
+
 To optimize travel distance, this system implements a variation of the **LOOK disk scheduling algorithm**.
-* **Implementation & Performance:** The elevator uses a **`TreeSet<Integer>`** to store its destinations. Under the hood, Java's `TreeSet` is backed by a **Red-Black Tree** (a self-balancing Binary Search Tree). This guarantees that inserting new requests, preventing duplicates, and finding the next floor to visit are all executed with **$O(\log n)$** time complexity, ensuring fast lookups and highly efficient routing even under heavy load.
+* **Implementation & Performance:** The elevator uses a **`TreeSet<Integer>`** to store its destinations.  Under the hood, Java's `TreeSet` is backed by a **Red-Black Tree** (a self-balancing Binary Search Tree). This guarantees that inserting new requests, preventing duplicates, and finding the next floor to visit are all executed with **$O(\log n)$** time complexity, ensuring fast lookups and highly efficient routing even under heavy load.
 * **Behavior:** When passengers request floors `[10, 9, 3]` while the elevator is moving UP from floor 2, the `TreeSet` inherently sorts the requests. The elevator sweeps the building in its current direction, stopping at 3, 9, and 10, before changing direction to handle remaining requests. `TreeSet` also eliminates duplicates, so if many passengers are waiting on the same floor, the elevator stops there only once.
 
 ## 💡 API Design Decision: `pickup(floor, direction)` vs `Request(pickup, destination)`
+
 The original prompt suggested a `pickup` method accepting the floor and a generalized direction (positive/negative). I explicitly modified this API to accept both the `pickup_floor` and the exact `destination_floor` upfront. 
 
-This approach models a modern destination control system found in new buildings. The user inputs their target floor at the hall panel *before* entering the elevator. This gives the passenger immediate certainty that the system has registered their specific stop, completely eliminating the need to interact with an in-car control panel once inside.
+* **Modern UX (Destination Dispatch):** This approach models a modern destination control system found in high-tech buildings. The user inputs their target floor at the hall panel *before* entering the elevator, giving the passenger immediate certainty that the system has registered their specific stop.
 
 ## 🧠 Dispatcher Logic (`ElevatorSystem`)
 
 The central dispatcher assigns incoming hall calls to the elevators based on multiple criteria, not just absolute physical distance:
 
-* **Direction Penalty:** The assignment logic evaluates the elevator's current vector of movement. An idle elevator further away may be preferred over a closer elevator that is currently moving away from the requested floor.
-* **Request Merging:** If multiple hall calls are made from the same floor simultaneously, the dispatcher merges them. This prevents assigning multiple idle elevators to a single pickup location.
-
+* **Vector Alignment (Scenic Route Prevention):** The dispatcher eliminates the inefficient "scenic route." It compares the elevator's current direction with the passenger's intended destination. An elevator moving towards a waiting passenger will *only* be assigned if the passenger intends to travel in the same direction. If the vectors conflict, the system ignores proximity and prioritizes an idle elevator.
 ## 🎯 Testing & Edge Cases
 
 As encouraged by the assignment, a specific area of focus was chosen: **System Resilience and Testing**. The system logic is covered by JUnit 5 tests, structured to document the expected behavior clearly.

@@ -93,6 +93,27 @@ public class ElevatorSystemTest {
         }
 
         @Test
+        void shouldPreventScenicRouteByCheckingPassengerDirection() {
+            ElevatorSystem system = new ElevatorSystem(2, 20);
+            Elevator el1 = system.getElevators().get(0);
+            Elevator el2 = system.getElevators().get(1);
+
+            el1.setCurrentFloor(0);
+            el2.setCurrentFloor(10);
+
+            // el1 starts moving UP from 0 to 10
+            system.assignElevator(new Request(0, 10));
+            system.simulateStep(); // el1 is now at 1, going UP
+
+            // Passenger at floor 5 wants to go DOWN to 0
+            // el1 is below the passenger and moving towards them, BUT passenger wants to go opposite way.
+            system.assignElevator(new Request(5, 0));
+            
+            assertFalse(el1.getDestinations().contains(5), "el1 should ignore this request because passenger wants to go DOWN");
+            assertTrue(el2.getDestinations().contains(5), "Idle el2 should be chosen over el1 to prevent a scenic route");
+        }
+
+        @Test
         void shouldMergeRequestsWhenSamePickUpPointIsCalled() {
             ElevatorSystem system = new ElevatorSystem(2, 20);
             Elevator el1 = system.getElevators().get(0);
